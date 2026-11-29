@@ -1,5 +1,4 @@
 import psycopg2
-from config.config import DATA_PLATFORM_DB, USER, PASSDWORD, HOST
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)

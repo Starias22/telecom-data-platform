@@ -1,7 +1,7 @@
 import subprocess
 
 class PsqlClient:
-    def __init__(self, user, host , db=None,env=None,variable_assignment:str=None):
+    def __init__(self, user, host , db=None,env=None,variable_assignment:str | list[str]=None):
         command = [
                 "psql",
                 "-U", user,
@@ -9,9 +9,12 @@ class PsqlClient:
                 "-d", db if db is not None else user,
                 "-v", "ON_ERROR_STOP=1"
                         ]
-        command.extend(
-                 [] if variable_assignment is None else ["-v", variable_assignment] 
-            )
+ 
+        if isinstance(variable_assignment, str):
+            command.extend(["-v", variable_assignment])
+        elif isinstance(variable_assignment, list):
+            for assignment in variable_assignment:
+                command.extend(["-v", assignment])
         
         self.command = command
         self.env = env

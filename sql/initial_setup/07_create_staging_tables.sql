@@ -1,4 +1,3 @@
--- !!!  Faut il assigner un  PK aux differentes tables du staging? (Je pense que non, quil faut ls laisser flexibles)
 CREATE TABLE IF NOT EXISTS staging.offers(
         id TEXT,
         name TEXT,
@@ -80,7 +79,7 @@ CREATE TABLE IF NOT EXISTS staging.purchases(
 );
 
 CREATE TABLE IF NOT EXISTS staging.services_usage(
-        id SERIAL PRIMARY KEY, -- possible to use (message_partition, message_offset) as PK? But i do this because I need to insert the id in the dataquality table
+        id SERIAL PRIMARY KEY, -- possible to use (message_partition, message_offset) as PK (and even a unique constraint is enough) But i do this because I need to insert the id in the dataquality table
         purchase_id INT,
         subscription_id INT,
         timestamp TIMESTAMP,
@@ -88,7 +87,7 @@ CREATE TABLE IF NOT EXISTS staging.services_usage(
         data_mb NUMERIC,
         sms_count INT,
         call_seconds INT,
-        message_partition SMALLINT NOT NULL, -- !!!Chercher le type de int approprie: sammll int?bigint?
+        message_partition SMALLINT NOT NULL,
         message_offset INT NOT NULL, -- !!!Chercher le type de int approprie: sammll int?bigint?
         batch_id INT NOT NULL,
         UNIQUE(message_partition, message_offset),

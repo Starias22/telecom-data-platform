@@ -4,7 +4,7 @@ from airflow.providers.standard.operators.python import PythonOperator
 
 from airflow.exceptions import AirflowSkipException
 
-from dags.utils.pipeline_factory import build_pipeline
+from dags.utils.pipeline_factory import build_pipeline, DEFAULT_ARGS
 from src.utils.platform_manager import get_platform_state
 from config.config import INITIALIZED, DAGS_TAG
 
@@ -20,10 +20,11 @@ with DAG(
         dag_id="initial_pipeline",
         description="This DAG runs data pipeline for inital data extraction, quality checks, and loading processes.",
         tags=[DAGS_TAG],
+        default_args=DEFAULT_ARGS
 ) as dag:       
         
         check_initial_pipeline_execution_task = PythonOperator(
-                task_id="check_initial_pipeline_execution",
+                task_id="check_if_initial_pipeline_already_executed",
                 python_callable=check_initial_pipeline_execution,
                 dag=dag           
                 

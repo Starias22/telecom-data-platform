@@ -1,7 +1,5 @@
 BEGIN;
 
--- !!! Later : code pour eviter qu'un achat deja existant se charge plusieurs fois
-
 \echo '------------------------------------------------------------'
 \echo 'Creating temporary tables for the current batch'
 CREATE TEMP TABLE current_batch_offers AS(
@@ -143,7 +141,7 @@ FROM current_batch_customers AS c
 LEFT JOIN ref.cities AS rc ON rc.city = c.city -- LEFT JOIN pour ne pas perdre les clients dont la ville n'est pas dans ref.cities (notamment les clients de ville mal ecrites)
 LEFT JOIN dw.dim_customer AS dc -- LEFT JOIN pour ne pas perdre les nouveaux clients
                                 ON dc.customer_id = c.id
-                                AND dc.is_current = TRUE -- Pour faire correspondre les clients du staging avec leurs versions acuelles dans le dw
+                                AND dc.is_current -- Pour faire correspondre les clients du staging avec leurs versions acuelles dans le dw
 WHERE dc.customer_id IS NULL; -- Les clients du staging qui nont aucune version courante dans le DW(ie les nouveaux clients et les anciens dont toutes leurs versions courantes vieent juste detre fermee via le UPDATE)
 
 
@@ -165,7 +163,7 @@ WHERE s.id = ds.subscription_id
 \echo '------------------------------------------------------------'
 \echo 'Inserting new records of subscriptions into dim_subscription'
 INSERT INTO dw.dim_subscription(subscription_id, customer_id, registration_date, termination_date)
-SELECT id, customer_id, registration_date, termination_date
+SELECT id, customer_id, registration_date::DATE, termination_date::DATE
 FROM current_batch_subscriptions AS s
 WHERE NOT EXISTS (
       SELECT 1 FROM dw.dim_subscription AS ds WHERE ds.subscription_id = s.id
@@ -174,14 +172,16 @@ WHERE NOT EXISTS (
 -- Fact purchase
 \echo '------------------------------------------------------------'
 \echo 'Populating fact_purchase'
-INSERT INTO dw.fact_purchase(purchase_id, purchase_date_key, customer_key, offer_config_id, revenue)
-WITH x AS (SELECT
+INSERT INTO dw.fact_purchase(purchase_id, purchase_timestamp, purchase_date_key, customer_key, offer_config_id, purchase_channel, payment_method, revenue)
+WITH x AS (
+SELECT
     p.id AS purchase_id,
     p.purchased_at,
     dc.customer_key,
     dof.offer_config_id,
+    purchase_channel,
+    payment_method,
     price_xof AS revenue
--- FROM staging.purchases AS p
 FROM current_batch_purchases AS p
 -- Now on veut le client qui a fait lacaht
 -- L'id de souscription se trouve dans l'achat donc on fait une jointure avec la souscription pour avoir l'id du customer ayant fait lachat
@@ -191,7 +191,7 @@ JOIN dw.dim_customer AS dc ON dc.customer_id = s.customer_id -- JOIN avec dim cu
                             AND dc.valid_to > p.purchased_at
 JOIN dw.dim_offer AS dof ON dof.offer_config_id = p.offer_config_id -- Seulemt les achats de config ud existant dans dimoffer
 )
-SELECT purchase_id, TO_CHAR(purchased_at, 'YYYYMMDD')::INT AS consumption_date_key, customer_key, offer_config_id, revenue FROM x;
+SELECT purchase_id, purchased_at AS purchase_timestamp, TO_CHAR(purchased_at, 'YYYYMMDD')::INT AS consumption_date_key, customer_key, offer_config_id, purchase_channel, payment_method, revenue FROM x;
 
 
 -- Fact consumption
@@ -206,7 +206,7 @@ WHERE NOT EXISTS(
     SELECT 1 FROM data_quality.issues AS dqi WHERE table_name = 'services_usage'
                                              AND issue_type = 'Uniqueness'
                                              AND dqi.batch_id = su.batch_id
-                                             AND dqi.record_id = su.id :: TEXT
+                                             AND dqi.record_id = su.id::TEXT
 
                 )
 ),
@@ -227,10 +227,8 @@ SELECT purchase_id, usage_date, subscription_id,  call_duration_seconds, sms_sen
 FROM service_usage_aggregated_ranked WHERE rn = 1
 ),
 service_usage_aggregated_enriched AS(
-SELECT purchase_id, usage_date, offer_config_id, customer_key, call_duration_seconds, sms_sent_count, data_used_mb
+SELECT purchase_id, usage_date, customer_key, call_duration_seconds, sms_sent_count, data_used_mb
 FROM service_usage_aggregated AS su
-JOIN staging.purchases AS p ON p.id = su.purchase_id -- Pour avoir le offer config id
--- !!! Later : code pour eviter qu'un achat deja existant se charge plusieurs fois sinon la ligne precedente pose probleme dans le cas ou un ameme chat est charge plusieurs fois dans le staging: dans un tel cas toutes les lignes de cet achat seront joint
 JOIN staging.subscriptions AS s ON s.id = su.subscription_id -- Pour avoir le customer id
 JOIN dw.dim_customer AS dc ON dc.customer_id = s.customer_id -- Pour avoir la version de client ayant consommé le service
                             AND dc.valid_from <= usage_date
@@ -251,6 +249,5 @@ ON CONFLICT (purchase_id, consumption_date_key)
 DO UPDATE SET call_duration_seconds = dw.fact_consumption.call_duration_seconds + EXCLUDED.call_duration_seconds,
               sms_sent_count = dw.fact_consumption.sms_sent_count + EXCLUDED.sms_sent_count,
               data_used_mb = dw.fact_consumption.data_used_mb + EXCLUDED.data_used_mb;
-
 
 COMMIT;

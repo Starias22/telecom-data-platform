@@ -24,9 +24,6 @@ def move_to_staging(staging_raw_data_dir):
                         continue
                 query = f"""\\copy {table} FROM {file_path} WITH (FORMAT CSV, HEADER TRUE)"""
         
-                # !!!For prudcution environment think about COPY query keyword instead of \copy of psql
-                # query = f"""copy ( SELECT * FROM {table} WHERE {insert_date} BETWEEN '{extraction_start_date}' AND '{extraction_end_date}' OR {last_update_date} BETWEEN '{extraction_start_date}' AND '{extraction_end_date}') To STDOUT WITH (FORMAT CSV, HEADER TRUE);"""
-
                 queries.append(query)
        
         if len(queries) == 0:
@@ -59,12 +56,12 @@ def move_to_staging(staging_raw_data_dir):
                ).execute(
                        input=query
                )
-        num_records = get_num_records(output)
+        # num_records = get_num_records(output)
         print(output)
-        print(tables_list)
-        print(num_records)
+        # print(tables_list)
+        # print(num_records)
 
-        num_records_df = pd.DataFrame({"Table":tables_list, "Num records moved": num_records})
-        logger.info(f"\nReport of the data moved from Raw to Staging:\n {num_records_df.to_string(index=False)}\n {'-' * 100}")
+        # num_records_df = pd.DataFrame({"Table":tables_list, "Num records moved": num_records})
+        # logger.info(f"\nReport of the data moved from Raw to Staging:\n {num_records_df.to_string(index=False)}\n {'-' * 100}")
         
 # move_to_staging("/home/starias/myprojects/telecom-offer-performance-analytics-platform/data/raw/2026-10-14")

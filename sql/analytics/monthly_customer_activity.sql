@@ -1,14 +1,13 @@
 WITH analysis_month AS (
 SELECT
     -- DATE '2025-05-01' AS start_date
-    :'analysis_month'::DATE AS start_date
-
-    
+    :'analysis_month'::DATE AS start_date  
 ),
 current_period AS (
 SELECT
     start_date,
-    (start_date + INTERVAL '1 month -1 day')::DATE AS end_date
+    -- (start_date + INTERVAL '1 month -1 day')::DATE AS end_date
+    (start_date + INTERVAL '1 month')::DATE AS end_date -- end date excluive
 FROM analysis_month
 ),
 comparaison_periods AS (
@@ -20,8 +19,10 @@ FROM current_period
 UNION ALL
 SELECT
     'previous' AS period_type,
-    (start_date - (end_date - start_date) - INTERVAL '1 day') :: DATE AS start_date,
-    (start_date - INTERVAL '1 day') :: DATE AS end_date
+    -- (start_date - (end_date - start_date) - INTERVAL '1 day') :: DATE AS start_date,
+    start_date - (end_date - start_date) AS start_date, -- end date excluive
+    -- (start_date - INTERVAL '1 day') :: DATE AS end_date
+    start_date AS end_date
 FROM current_period
 )
 -- SELECT * FROM comparaison_periods;
@@ -33,12 +34,14 @@ SELECT
     dc.customer_id
 FROM dw.dim_subscription AS ds
 JOIN comparaison_periods AS cp
-    ON ds.registration_date <= cp.end_date
+    ON ds.registration_date < cp.end_date
+    -- Les clients non terminated ou qui sont terminated apres le debut de la periode danalyse
         AND (
             termination_date IS NOT NULL
             OR termination_date >= cp.start_date
         )
-JOIN dw.dim_customer AS dc ON dc.customer_id = ds.customer_id
+JOIN dw.dim_customer AS dc
+    ON dc.customer_id = ds.customer_id
 ),
 active_customers AS (
 SELECT
@@ -66,7 +69,7 @@ JOIN dw.dim_date AS dd
     ON dd.date_key = fp.purchase_date_key
 JOIN comparaison_periods AS cp
     ON full_date >= cp.start_date
-        AND full_date <= cp.end_date
+        AND full_date < cp.end_date
 WHERE EXISTS(
     SELECT 1 FROM analyzed_customers AS tg WHERE tg.customer_id = dc.customer_id
 )   
@@ -87,7 +90,7 @@ JOIN dw.dim_date AS dd
     ON dd.date_key = fc.consumption_date_key
 JOIN comparaison_periods AS cp
     ON full_date >= cp.start_date
-        AND full_date <= cp.end_date
+        AND full_date < cp.end_date
 WHERE EXISTS(
     SELECT 1 FROM analyzed_customers AS tg WHERE tg.customer_id = dc.customer_id
 )   
@@ -122,7 +125,6 @@ GROUP BY
     customer_id
 )
 -- SELECT * FROM consumption_metrics;
-
 ,
 
 activity_metrics AS (
@@ -145,7 +147,6 @@ SELECT
         WHEN previous_purchases IS NULL AND current_purchases IS NULL THEN 'INACTIVE_BOTH'
         WHEN previous_purchases IS NOT NULL  AND current_purchases IS NULL THEN 'INACTIVE_CURRENT'
         WHEN previous_purchases IS NULL  AND current_purchases IS NULL THEN 'NEW_OR_RESUMED_ACTIVITY'
-        -- decreasing_metrics_count >= 2 THEN TRUE -- ! Faire en sorte que le 2 soit parametrable
         -- ELSE NULL
     END AS activity_status
 
@@ -156,7 +157,6 @@ LEFT JOIN consumption_metrics AS cm
     ON cm.customer_id = tg.customer_id
 )
 -- SELECT * FROM activity_metrics;
-
 ,
 activity_growth AS (
 SELECT
@@ -250,9 +250,10 @@ SELECT
 
 FROM activity_growth  
 )
-INSERT INTO analytics.customer_activity_analysis (analysis_month, customer_id, customer_type, customer_segment, customer_city, customer_department, current_purchases, previous_purchases, purchases_growth_rate, current_data_used_mb, previous_data_used_mb, data_consumption_growth_rate, current_call_duration_seconds, previous_call_duration_seconds, call_consumption_growth_rate, current_sms_sent_count, previous_sms_sent_count, sms_consumption_growth_rate, decreasing_metrics_count, activity_status)
+INSERT INTO analytics.monthly_customer_activity(analysis_month, customer_id, customer_type, customer_segment, customer_city, customer_department, current_purchases, previous_purchases, purchases_growth_rate, current_data_used_mb, previous_data_used_mb, data_consumption_growth_rate, current_call_duration_seconds, previous_call_duration_seconds, call_consumption_growth_rate, current_sms_sent_count, previous_sms_sent_count, sms_consumption_growth_rate, decreasing_metrics_count, activity_status)
 SELECT
-    am.start_date AS analysis_month,
+    TO_CHAR(am.start_date, 'YYYY-MM') || TO_CHAR(am.start_date, ' (MonthYYYY)') AS analysis_month, 
+
     adm.customer_id,
     dc.customer_type,
     dc.customer_segment,
@@ -279,114 +280,14 @@ SELECT
     decreasing_metrics_count,
 
     CASE
-        WHEN decreasing_metrics_count >= 2 THEN 'DECLINING_ACTIVITY'
-        WHEN decreasing_metrics_count BETWEEN 0 AND 1 THEN 'STABLE_OR_GROWING_ACTIVITY'
         WHEN activity_status IS NOT NULL THEN activity_status
+        -- WHEN decreasing_metrics_count >= 2 THEN 'DECLINING_ACTIVITY'
+        WHEN decreasing_metrics_count >= :MIN_DECREASING_METRICS THEN 'DECLINING_ACTIVITY'
+        ELSE'STABLE_OR_GROWING_ACTIVITY' -- BETWEEN 0 AND 1
     END AS activity_status
 FROM activity_decrease_metrics AS adm
-JOIN dw.dim_customer AS dc ON dc.customer_id = adm.customer_id
+JOIN dw.dim_customer AS dc
+    ON dc.customer_id = adm.customer_id
 CROSS JOIN analysis_month AS am
+ON CONFLICT (analysis_month, customer_id) DO NOTHING
 ;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*
--- SELECT * FROM declining_customers;
-,
-customers_analyzed AS (
-SELECT COUNT(*) FROM analyzed_customers
-),
-customers_with_activity AS (
-SELECT COUNT(DISTINCT customer_id) FROM target_purchases
-),
-customers_activity_analysis_stats AS(
-SELECT
-    ca.count AS num_customers_analyzed,
-    ca.count - cwa.count AS num_customers_without_activity,
-    dc.count AS num_declining_customers,
-    cwa.count - dc.count AS num_stable_customers
-FROM customers_analyzed AS ca
-CROSS JOIN customers_with_activity AS cwa
-CROSS JOIN declining_customers AS dc
-)
--- SELECT * FROM customers_activity_analysis_stats;
-
-SELECT
-    customer_id,
-
-    current_purchases,
-    previous_purchases,
-    purchases_growth_rate,
-
-    current_data_used_mb,
-    previous_data_used_mb,
-    data_consumption_growth_rate,
-
-    current_call_duration_seconds,
-    previous_call_duration_seconds,
-    call_consumption_growth_rate,
-
-    current_sms_sent_count,
-    previous_sms_sent_count,
-    sms_consumption_growth_rate,
-
-    decreasing_metrics_count,
-
-    overall_growth,
-
-    in_decline,
-
-    num_customers_analyzed,
-
-    num_customers_without_activity,
-    ROUND(100.0 * num_customers_without_activity / num_customers_analyzed, 2) AS customers_without_activity_rate,
-
-    num_stable_customers,
-    ROUND(100.0 * num_stable_customers / num_customers_analyzed, 2) AS stable_customers_rate,
-
-    num_declining_customers,
-    ROUND(100.0 * num_declining_customers / num_customers_analyzed, 2) AS declining_customers_rate
-
-FROM declining_customers_ordered_by_activity_decrease AS dc
-CROSS JOIN customers_activity_analysis_stats
-
-UNION ALL
-
-SELECT customer_id, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL FROM analyzed_customers AS tgc
-WHERE NOT EXISTS(
-    SELECT 1 FROM target_purchases AS cwa WHERE cwa.customer_id = tgc.customer_id
-)
-
-ORDER BY
-    in_decline,
-    decreasing_metrics_count DESC,
-    overall_growth ASC
-;
-*/

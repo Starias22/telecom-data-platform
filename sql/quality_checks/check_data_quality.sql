@@ -1,9 +1,5 @@
 BEGIN;
 
--- !!! Cest auoi lq difference entre chqrlength et length
--- !!!avoid duplicates ... batch
--- !!! Suquery vs JOIN  quand faire quoi
-
 \echo '\nData quality checks for batch ':batch_id
 
 \echo '------------------------------------------------------------'
@@ -144,7 +140,7 @@ SELECT batch_id,  'customers', 'registration_date', id, 'Completness', 'CUSTOMER
 SELECT batch_id,  'customers', 'status', id, 'Completness', 'CUSTOMER_STATUS_NULL', 'The status of the customer is NULL' FROM current_batch_customers WHERE status IS NULL UNION ALL
 SELECT batch_id,  'customers', 'created_at', id, 'Completness', 'CUSTOMER_CREATED_AT_NULL', 'The registration date of the customer is NULL' FROM current_batch_customers WHERE registration_date IS NULL UNION ALL
 -- Validity
-SELECT batch_id,  'customers', 'city', id, 'Validity', 'CUSTOMER_CITY_INVALID', 'The city of the customer is invalid (may be typo)' FROM current_batch_customers WHERE city NOT IN (SELECT city FROM ref.cities) UNION ALL -- !!!
+SELECT batch_id,  'customers', 'city', id, 'Validity', 'CUSTOMER_CITY_INVALID', 'The city of the customer is invalid (may be typo)' FROM current_batch_customers WHERE city NOT IN (SELECT city FROM ref.cities) UNION ALL
 SELECT batch_id,  'customers', 'customer_type', id, 'Validity', 'CUSTOMER_TYPE_INVALID', 'The type of the customer is invalid' FROM current_batch_customers WHERE customer_type NOT IN('INDIVIDUAL', 'BUSINESS') UNION ALL
 SELECT batch_id,  'customers', 'gender', id, 'Validity', 'CUSTOMER_GENDER_INVALID', 'The gender of the customer is invalid' FROM current_batch_customers WHERE gender IS NOT NULL AND gender NOT IN('M', 'F') UNION ALL
 SELECT batch_id,  'customers', 'customer_segment', id, 'Validity', 'CUSTOMER_SEGMENT_INVALID', 'The segment of the customer is invalid' FROM current_batch_customers WHERE customer_segment NOT IN('YOUTH', 'STANDARD', 'SME', 'PREMIUM') UNION ALL
@@ -201,7 +197,7 @@ SELECT batch_id,  'purchases', 'payment_method', id, 'Completness', 'PURCHASE_WI
 -- Validity
 SELECT batch_id,  'purchases', 'purchase_channel', id, 'Validity', 'PURCHASE_CHANNEL_INVALID', 'The purchase channel is invalid' FROM current_batch_purchases WHERE purchase_channel NOT IN('USSD', 'MOBILE_APP', 'DEALER', 'WEB') UNION ALL
 SELECT batch_id,  'purchases', 'payment_method', id, 'Validity', 'PURCHASE_PAYMENT_METHOD_INVALID', 'The payment method of the purchase is invalid' FROM current_batch_purchases WHERE payment_method NOT IN('MOBILE_MONEY', 'AIRTIME') UNION ALL
--- Uniqueness (Not Applied here cause we have no personal identification info of the customers that did the purchase) [!!!Reqlly?]
+-- Uniqueness !!! To be handled later
 -- Consistency(cohérence)
 SELECT p.batch_id,  'purchases', NULL, p.id, 'Consistency', 'PURCHASE_AND_SUB_REG_DATE_INCOHERENT', 'A purchase with date prior to the registration date of the corresponding subscription' FROM current_batch_purchases AS p JOIN staging.subscriptions AS s ON s.id = p.subscription_id WHERE p.purchased_at < s.registration_date UNION ALL
 SELECT p.batch_id,  'purchases', NULL, p.id, 'Consistency', 'PURCHASED_ON_TERMINATED_SUB', 'A purchase made on a subscription which is already terminated' FROM current_batch_purchases AS p JOIN staging.subscriptions AS s ON s.id = p.subscription_id WHERE p.purchased_at > s.termination_date UNION ALL

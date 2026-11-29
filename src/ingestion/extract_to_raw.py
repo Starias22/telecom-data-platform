@@ -19,8 +19,6 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# !!! Later add excepion handling approch to all extractors, and also define a utlity function for running psql cmd with python
-
 def is_csv_empty(file_path):
        with open(file_path, mode="r", newline="") as f:
               reader = csv.reader(f)
@@ -71,13 +69,12 @@ def extract_purchases(extraction_output_dir, batch_id, watermark, extraction_cut
               connection = duckdb.connect()
               purchase_files = glob(f"{PURCHASES_DIR}/*.parquet")
              
-              # !!! Trouver une altenatic a cete approcha car siu des millins de fichiers, .., tres lent?
+              # !!! Trouver une alternative a cete approche car siu des millins de fichiers, jimagine que ce serait tres lent?
               files_to_extract = []
               start_date = fmt_datetime(watermark )
               extraction_cut_off_date = fmt_datetime(extraction_cut_off_date)
               
-              # start_date / 0 # Simulate an
-              
+              # start_date / 0 # Simulate an              
               for f in purchase_files:
                         file_generation_date = fmt_datetime(Path(f).stem)
                         
@@ -129,7 +126,7 @@ def extract_service_usage(extraction_output_dir, batch_id, output_file_name = "s
             bootstrap_servers = KAFKA_SERVERS,
             enable_auto_commit=False,
             auto_offset_reset="earliest",
-            group_id = "batch-consumer-test-75", # !!! PLus tard Gerer cas ou les messages ont ete conomes mais une erreur faisant que ... k=jusqu la fin
+            group_id = "batch-consumer-test-111",
             consumer_timeout_ms = 5000
             )      
             message_records = []
@@ -159,13 +156,12 @@ def extract_service_usage(extraction_output_dir, batch_id, output_file_name = "s
             usage_df = usage_df[[PURCHASE_ID_COL, SUBSCRIPTION_ID_COL, TIMESTAMP_MILLISECONDS_COL, SERVICE_TYPE_COL, DATA_MB_COL, SMS_COUNT_COL, CALL_SECONDS_COL, MESSAGE_PARTITION_COL, MESSAGE_OFFSET_COL]]
             usage_df[SMS_COUNT_COL] = usage_df[SMS_COUNT_COL].astype("Int64")
             usage_df[CALL_SECONDS_COL] = usage_df[CALL_SECONDS_COL].astype("Int64")
-            # !!! Later plan for callability (for eg proceesing shucnks of events)
                        
             usage_df[BATCH_ID_COL] = int(batch_id)
 
             # print(usage_df)
             # !!! Later handle scalability for ex by usin chuncsize? and avoid stroing all  the usage_df.... in the memory
-            ### !!!Hqndle cqse zhere there is no record fethec
+        
 
             os.makedirs(extraction_output_dir, exist_ok=True)
             usage_df.to_csv(f"{extraction_output_dir}/{output_file_name}", index=False)

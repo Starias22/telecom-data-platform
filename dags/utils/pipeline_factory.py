@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta
 from pathlib import Path
-from airflow.providers.standard.operators.python import PythonOperator, ShortCircuitOperator
-from airflow.task.trigger_rule import TriggerRule
+from airflow.providers.standard.operators.python import PythonOperator
 
 from config.config import SOURCE_NAMES, CUSTOMER_ACTIVITY_ANALYSIS_DAY_OF_MONTH
 from config.paths import RAW_DATA_DIR
@@ -14,8 +13,11 @@ from src.ingestion.move_from_raw_to_staging import move_to_staging
 from src.quality_checks.run_quality_checks import check_quality
 
 from src.load.load_to_dw import load
-from src.refresh.refresh_mt_views import resfresh_mt_views
-from src.analytics.analyze_customer_activity import historical_backfill, analyze_customer_activity
+from src.analytics.refresh_mt_views import resfresh_mt_views
+from src.analytics.populate_tables.monthly_customer_activity import customer_activity_backfill, analyze_customer_activity
+from src.analytics.populate_tables.daily_customer_lifecycle_events import customer_lifecycle_events_backfill, customer_lifecycle_events
+from src.analytics.populate_tables.monthly_customer_retention import customer_retention_backfill
+
 from src.utils.batch_manager import start_batch, complete_batch, mark_batch_as_failed
 from src.utils.watermark_manager import get_last_watermark, update_watermark
 from src.utils.platform_manager import customer_activity_already_analyzed
@@ -53,6 +55,9 @@ def run_customer_activity_analysis(**context):
        analysis_month =  context["logical_date"].date().replace(day=1)
        analyze_customer_activity(analysis_month=analysis_month)
 
+def populate_customer_lifecycle_events_table(**context):
+       activity_date =  context["logical_date"].date()
+       customer_lifecycle_events(activity_date=activity_date)
 
 def build_pipeline(dag, incremental:bool=False):
     start_batch_task = PythonOperator(
@@ -219,34 +224,39 @@ def build_pipeline(dag, incremental:bool=False):
     analytical_tasks = [refresh_mt_views_task]
 
     if not incremental:
-           customer_activity_historical_backfill_task = PythonOperator(
+           customer_activity_backfill_task = PythonOperator(
                                     task_id="customer_activity_historical_backfill",
-                                    python_callable = historical_backfill,
+                                    python_callable = customer_activity_backfill,
                                     dag=dag
            )
-           analytical_tasks.append(customer_activity_historical_backfill_task)
+           customer_lifecycle_events_historical_backfill_task = PythonOperator(
+                                               task_id="customer_lifecycle_events_historical_backfill",
+                                               python_callable = customer_lifecycle_events_backfill,
+                                               dag=dag
+            )
+           customer_retention_backfill_task = PythonOperator(
+                                                          task_id="customer_retention_historical_backfill",
+                                                          python_callable = customer_retention_backfill,
+                                                          dag=dag
+            )
+           analytical_tasks.extend(
+                  [
+                  customer_activity_backfill_task,
+                  customer_lifecycle_events_historical_backfill_task,
+                  customer_retention_backfill_task
+                  ]
+                )
     else:
-           check_customer_activity_to_be_analyzed = ShortCircuitOperator(
-                  task_id="check_if_customer_activity_is_to_be_analyzed",
-                python_callable = is_customer_activity_to_be_analyzed,
-                ignore_downstream_trigger_rules=False,
-                                      dag=dag
-           )
-           analyze_customer_activity = PythonOperator(
-                  task_id="analyze_customer_activity",
-                                  python_callable = run_customer_activity_analysis,
-                                
-                                                        dag=dag
-           )
-
-           start_batch_task >> check_customer_activity_to_be_analyzed >> analyze_customer_activity
-
-           analytical_tasks.append(analyze_customer_activity) 
-
+                    
+          customer_lifecycle_events_task = PythonOperator(
+                  task_id="populate_customer_lifecycle_events_table",
+                  python_callable = populate_customer_lifecycle_events_table,
+                  dag=dag
+                      )
+          analytical_tasks.append(customer_lifecycle_events_task)
 
     complete_batch_task = PythonOperator(
                 task_id="complete_batch",
-                trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
                 python_callable=complete_batch,
                 op_kwargs= {
                         "batch_id":batch_id,

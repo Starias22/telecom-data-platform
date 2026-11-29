@@ -1,4 +1,5 @@
 from pathlib import Path
+
 PROJECT_ROOT = "/home/starias/myprojects/telecom-data-platform"
 
 DATA_DIR = Path(PROJECT_ROOT) / "data"
@@ -13,9 +14,6 @@ SUBSCRIPTIONS_OUTPUT_FILE_NAME = "subscriptions.csv"
 PURCHASES_OUTPUT_FILE_NAME = "purchases.csv"
 SERVICES_USAGE_OUTPUT_FILE_NAME = "services_usage.csv"
 
-
-PURCHASES_FILE_PATH = '/home/starias/myprojects/telecom-offer-performance-analytics-platform/data/purchases'
-
 PURCHASES_DIR = DATA_DIR / "purchases"
 
 SQL_DIR = Path(PROJECT_ROOT) / "sql/"
@@ -29,8 +27,17 @@ INCREMENTAL_LOAD_SQL_FILE_PATH = SQL_LOAD_DIR / "incremental_load.sql"
 ENV_FILE_PATH = Path(PROJECT_ROOT) / ".env"
 
 SQL_ANALYTICS_DIR = SQL_DIR / "analytics"
-CUSTOMER_ACTIVITY_ANALYSIS_SQL_FILE_PATH = SQL_ANALYTICS_DIR / "analyze_customer_activity.sql"
+MONTHLY_CUSTOMER_ACTIVITY_SQL_FILE_PATH = SQL_ANALYTICS_DIR / "monthly_customer_activity.sql"
+DAILY_CUSTOMER_LIFECYCLE_EVENTS_SQL_FILE_PATH = SQL_ANALYTICS_DIR / "daily_customer_lifecycle_events.sql"
+CUSTOMER_RETENTION_SQL_FILE_PATH = SQL_ANALYTICS_DIR / "monthly_customer_retention.sql"
+
+
 MT_VIEWS_REFRESH_SQL_FILE_PATH = SQL_ANALYTICS_DIR / "refresh_mt_views.sql"
+
+SUPERSET_DIR = Path(PROJECT_ROOT) / "superset"
+SUPERSET_EXPORT_DIR = SUPERSET_DIR / "exports"
+SUPERSET_ENV_FILE_PATH = SUPERSET_DIR / ".env"
+
 
 
 

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS pipeline_metadata.batch_logs(
 CREATE TABLE IF NOT EXISTS pipeline_metadata.watermark(
         -- source_name VARCHAR(20) PRIMARY KEY,
         last_successful_watermark TIMESTAMP NOT NULL,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP--!!! Normal?
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS pipeline_metadata.platform_state(

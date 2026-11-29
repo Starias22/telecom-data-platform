@@ -1,8 +1,10 @@
-CREATE VIEW analytics.customers AS -- !!! IF NOT EXISTS?
+CREATE VIEW analytics.customer_versions AS -- !!! IF NOT EXISTS?
 SELECT
     customer_id,
     customer_segment,
-    customer_department
+    customer_department,
+    valid_from,
+    valid_to
 FROM dw.dim_customer;
 
 CREATE VIEW analytics.subscriptions AS
@@ -10,17 +12,24 @@ SELECT
     customer_id,
     registration_date,
     termination_date
-FROM dw.dim_customer;
+FROM dw.dim_subscription;
 
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_offer_purchase AS
+WITH purchases AS (
 SELECT    
     full_date AS purchase_date,
-    purchase_id,
 
-    customer_id,
-    customer_segment,
-    customer_department,
+    quarter_name AS purchase_quarter,
+    year AS purchase_year,
+
+
+    purchase_id,
+    
+    purchase_channel,
+    payment_method,
+
+    customer_key,
 
     revenue,
 
@@ -28,10 +37,36 @@ SELECT
     offer_category,
     offer_family    
 FROM dw.fact_purchase AS fp
-JOIN dw.dim_customer AS dc ON dc.customer_key = fp.customer_key
-JOIN dw.dim_offer AS dof ON dof.offer_config_id = fp.offer_config_id
-JOIN dw.dim_date AS dd ON dd.date_key = fp.purchase_date_key
+JOIN dw.dim_offer AS dof
+    ON dof.offer_config_id = fp.offer_config_id
+JOIN dw.dim_date AS dd
+    ON dd.date_key = fp.purchase_date_key
+)
+SELECT
+    purchase_date,
+    purchase_quarter,
+    purchase_year,
+
+    purchase_id,
+
+    purchase_channel,
+    payment_method,
+
+    customer_id,
+    customer_segment,
+    customer_department,
+
+
+    revenue,
+
+    offer_id,
+    offer_category,
+    offer_family
+FROM purchases AS p
+JOIN dw.dim_customer AS dc
+    ON dc.customer_key = p.customer_key
 ;
+
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_offer_consumption AS
 WITH consumption_by_purchase_id AS (
@@ -67,9 +102,12 @@ SELECT
     offer_family
 FROM consumption_by_purchase_id AS cbp
 -- LEFT JOIN car les achats qui nont pas encore devenement de consommation ne doivent pas etre ignores, sinon le calcul des XOF ou MB aloous serait faux
-LEFT JOIN dw.fact_purchase AS fp ON fp.purchase_id = cbp.purchase_id
-JOIN dw.dim_date AS purchase_date ON purchase_date.date_key = fp.purchase_date_key
-JOIN dw.dim_offer AS dof ON dof.offer_config_id = fp.offer_config_id
+LEFT JOIN dw.fact_purchase AS fp
+    ON fp.purchase_id = cbp.purchase_id
+JOIN dw.dim_date AS purchase_date
+    ON purchase_date.date_key = fp.purchase_date_key
+JOIN dw.dim_offer AS dof
+    ON dof.offer_config_id = fp.offer_config_id
 ),
 y AS (
 SELECT
@@ -120,14 +158,38 @@ SELECT
     offer_family
 FROM y;
 
+CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_daily_service_usage_by_customer AS
+WITH service_usage AS (
+SELECT
+    consumption_date_key AS usage_date_key,
+    customer_id,
+    call_duration_seconds,
+    sms_sent_count,
+    data_used_mb
+FROM dw.fact_consumption AS fc
+JOIN dw.dim_customer AS dc
+    ON dc.customer_key = fc.customer_key
+)
+SELECT
+    full_date AS usage_date,
+    customer_id,
+    call_duration_seconds,
+    sms_sent_count,
+    data_used_mb
+FROM service_usage AS su
+JOIN dw.dim_date AS dd
+    ON dd.date_key = su.usage_date_key
+;
 
-CREATE TABLE IF NOT EXISTS analytics.customer_activity_analysis (
-    analysis_month DATE DEFAULT DATE_TRUNC('month', CURRENT_DATE)::DATE,
-    customer_id INT NOT NULL ,--!!! should reference dw.dim_customers?
-    customer_type VARCHAR(50) NOT NULL,--!!! should reference dw.dim_customers?
-    customer_segment VARCHAR(50) NOT NULL,--!!! should reference dw.dim_customers?
-    customer_city VARCHAR(25) NOT NULL,--!!! should reference dw.dim_customers?
-    customer_department VARCHAR(25) NOT NULL,--!!! should reference dw.dim_customers?
+
+CREATE TABLE IF NOT EXISTS analytics.monthly_customer_activity (
+    analysis_month VARCHAR(25) DEFAULT TO_CHAR(CURRENT_DATE, 'YYYY-MM') || TO_CHAR(CURRENT_DATE, '( MonthYYYY)'),
+
+    customer_id INT NOT NULL ,--!!! should reference dw.dim_customers? (No I think, si je veux avoir les couches analytics et dw autonomes)
+    customer_type VARCHAR(50) NOT NULL, -- same for this
+    customer_segment VARCHAR(50) NOT NULL,
+    customer_city VARCHAR(25) NOT NULL, -- same for this
+    customer_department VARCHAR(25) NOT NULL, -- same for this
     current_purchases INT,
     previous_purchases INT,
     purchases_growth_rate NUMERIC,
@@ -145,3 +207,22 @@ CREATE TABLE IF NOT EXISTS analytics.customer_activity_analysis (
 
     UNIQUE (analysis_month, customer_id)
 );
+
+
+CREATE TABLE IF NOT EXISTS analytics.daily_customer_lifecycle_events (
+    event_id SERIAL PRIMARY KEY,
+    event_date DATE NOT NULL,
+    customer_id INT NOT NULL,
+    customer_department VARCHAR(20) NOT NULL, 
+    event_type VARCHAR(15) NOT NULL,
+    CHECK(event_type IN ('NEW', 'CHURN', 'REACTIVATION')),
+    UNIQUE (event_date, customer_id, event_type)
+);
+
+CREATE TABLE IF NOT EXISTS analytics.monthly_customer_retention (
+    analysis_month DATE PRIMARY KEY,
+    starting_customers INT NOT NULL,
+    retained_customers INT NOT NULL,
+    retention_rate NUMERIC -- NULLABLE: in case the denominator which is starting_customers is 0, it will be null
+);
+

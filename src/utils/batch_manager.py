@@ -33,10 +33,7 @@ def start_batch():
                                raise RuntimeError("Platform setup ot done or incomplete") from e
         except UndefinedTable as e:
                       raise RuntimeError("Platform setup ot done or incomplete") from e
-                
-                
-        
-        
+                 
 
 def complete_batch(batch_id, termination_status = SUCCES, platform_initialization=None):
 

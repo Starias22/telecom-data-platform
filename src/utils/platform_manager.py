@@ -25,7 +25,6 @@ def get_platform_state():
         with connection.cursor() as cursor:
             cursor.execute(query)
             platform_state = cursor.fetchone()[0]
-            # !!! Later replace by throwing execptions
     except OperationalError as e:
         if "database" in str(e) and "does not exist" in str(e):
                        return PLATFORM_SETUP_NOT_DONE_OR_INCOMPLET
@@ -48,7 +47,20 @@ def customer_activity_already_analyzed(analysis_month):
             logger.info(f"Customer activity already analyzed this month? {'Yes' if analyzed else 'No'}")
             return analyzed
             
+
+def check_data_readiness_for_customer_analytics(analysis_month):
     
+    connection = get_connection()       
+    query = f"""
+                SELECT EXISTS (SELECT 1 FROM pipeline_metadata.batch_logs WHERE started_at::DATE = '{analysis_month}' AND status='SUCCESS');
+                """
+    print(query)
+            
+    with connection.cursor() as cursor:
+            cursor.execute(query)
+            analyzed = cursor.fetchone()[0]
+            logger.info(f"Is data ready for customers analytics this month? {'Yes' if analyzed else 'No'}")
+            return analyzed
 
 def is_platform_setup():
      platform_sate = get_platform_state()
@@ -59,7 +71,7 @@ def setup_platform_database():
     env = os.environ.copy()
 
     return PsqlClient(user=USER,
-                             host=HOST,
+                            host=HOST,
                              env=env
                              ).execute(
                                     SQL_INITIAL_SETUP_MAIN_FILE_PATH, is_sql_file=True)

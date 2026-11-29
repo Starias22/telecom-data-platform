@@ -4,7 +4,6 @@ from airflow import DAG
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.exceptions import AirflowSkipException
 
-
 from config.config import SETUP_COMPLETED, INITIALIZED, DAGS_TAG
 
 from src.utils.platform_manager import setup_platform_database, get_platform_state
@@ -12,7 +11,6 @@ from src.utils.logger import get_logger
 from dags.utils.pipeline_factory import DEFAULT_ARGS
 
 logger = get_logger(__name__)
-
 
 def check_data_platform_setup_execution():
         platform_state = get_platform_state()
@@ -33,7 +31,7 @@ def setup_data_platform():
 
 
 with DAG(
-        dag_id="data_platform_setup",
+        dag_id="platform_setup",
         description="This DAG simply setup the data platform by creating all neccessary schemas and tables for cities reference, pipeline metadata, staging, data quality, and the datawarehouse",
         tags=[DAGS_TAG],
         default_args=DEFAULT_ARGS
@@ -41,11 +39,11 @@ with DAG(
 ):
         
         check_data_platform_setup_execution_task = PythonOperator(
-                task_id="check_data_platform_setup_execution",
+                task_id="check_if_platform_setup_already_executed",
                 python_callable=check_data_platform_setup_execution
         )
         setup_data_platform_task = PythonOperator(
-                task_id="setup_data_platform",
+                task_id="setup_platform",
                 python_callable=setup_data_platform
         )
         check_data_platform_setup_execution_task >> setup_data_platform_task

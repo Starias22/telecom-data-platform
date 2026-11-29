@@ -3,7 +3,7 @@ BEGIN;
 -- dim_date
 \echo '------------------------------------------------------------'
 \echo 'Populating dim_date'
-INSERT INTO dw.dim_date(date_key, full_date, formatted_date, day_of_week_num, day_of_week_name, day_of_week_name_short, day_of_month, day_of_year, month_num, month_name, month_name_short, quarter_num, quarter_name, quarter_name_short, year)
+INSERT INTO dw.dim_date(date_key, full_date, formatted_date, day_of_week_num, day_of_week_name, day_of_month, day_of_year, month_num, month_name, quarter_num, quarter_name, year)
 WITH dates_range AS(
 SELECT GENERATE_SERIES(DATE '2020-01-01', DATE '2030-12-31', INTERVAL '1 day') AS date
 )
@@ -12,15 +12,15 @@ date::DATE AS full_date,
 TO_CHAR(date, 'DD/MM/YYYY') AS formatted_date,
 EXTRACT(ISODOW FROM date) AS day_of_week_num,
 TO_CHAR(date, 'Day') AS day_of_week_name,
-LEFT(TO_CHAR(date, 'Day'), 3),
+--- LEFT(TO_CHAR(date, 'Day'), 3) AS day_of_week_name_short,
 EXTRACT(DAY FROM date) AS day_of_month,
 EXTRACT(DOY FROM date) AS day_of_year,
 EXTRACT(MONTH FROM date) AS month_num,
 TO_CHAR(date, 'Month') AS month_name,
-TO_CHAR(date, 'Mon') AS month_name_short,
+-- TO_CHAR(date, 'Mon') AS month_name_short,
 EXTRACT(QUARTER FROM date) AS quarter_num,
 'Quarter ' || EXTRACT(QUARTER FROM date) AS quarter_name,
-'Q' || EXTRACT(QUARTER FROM date) AS quarter_name_short,
+-- 'Q' || EXTRACT(QUARTER FROM date) AS quarter_name_short,
 EXTRACT(YEAR FROM date) AS year FROM dates_range;
 
 -- Dim offer
@@ -63,11 +63,11 @@ LEFT JOIN ref.cities AS cities ON cities.city = c.city; -- LEFT JOIN pour ne pas
 SELECT COUNT(*) FROM staging.customers;
 
 
--- Dm subscription
+-- Dim subscription
 \echo '------------------------------------------------------------'
 \echo 'Populating dim_subscription'
 INSERT INTO dw.dim_subscription(subscription_id, customer_id, registration_date, termination_date)
-SELECT id, customer_id, registration_date, termination_date
+SELECT id, customer_id, registration_date::DATE, termination_date::DATE
 FROM staging.subscriptions;
 
 SELECT COUNT(*) FROM staging.subscriptions;
@@ -76,15 +76,15 @@ SELECT COUNT(*) FROM staging.subscriptions;
 -- Fact purchase
 \echo '------------------------------------------------------------'
 \echo 'Populating fact_purchase'
-INSERT INTO dw.fact_purchase(purchase_id, purchase_date_key, customer_key, offer_config_id, revenue)
+INSERT INTO dw.fact_purchase(purchase_id, purchase_timestamp, purchase_date_key, customer_key, offer_config_id, purchase_channel, payment_method, revenue)
 WITH purchase_details AS(
-SELECT p.id AS purchase_id, purchased_at::DATE AS purchase_date, customer_key, s.customer_id, dc.valid_from, dc.valid_to, p.offer_config_id, price_xof AS revenue
+SELECT p.id AS purchase_id, purchased_at AS purchase_timestamp, purchased_at::DATE AS purchase_date, customer_key, s.customer_id, dc.valid_from, dc.valid_to, p.offer_config_id, purchase_channel, payment_method, price_xof AS revenue
 FROM staging.purchases AS p
 JOIN staging.subscriptions AS s ON s.id = p.subscription_id
 JOIN dw.dim_customer AS dc ON dc.customer_id = s.customer_id
-JOIN dw.dim_offer AS dof ON dof.offer_config_id = p.offer_config_id -- !!!Pourquoi des LEFT JOIN et pas simplement des INNER JOIN? (PLusieurs lignes restent inseres lorque jutilise INNER JOIN)
+JOIN dw.dim_offer AS dof ON dof.offer_config_id = p.offer_config_id
 )
-SELECT purchase_id, TO_CHAR(purchase_date, 'YYYYMMDD')::INT AS purchase_date_key, customer_key, offer_config_id, revenue FROM purchase_details;
+SELECT purchase_id, purchase_timestamp, TO_CHAR(purchase_date, 'YYYYMMDD')::INT AS purchase_date_key, customer_key, offer_config_id, purchase_channel, payment_method, revenue FROM purchase_details;
 
 SELECT COUNT(*) FROM staging.purchases;
 
@@ -95,7 +95,7 @@ SELECT COUNT(*) FROM staging.purchases;
 INSERT INTO dw.fact_consumption(purchase_id, consumption_date_key, customer_key, call_duration_seconds, sms_sent_count, data_used_mb)
 WITH service_usage_deduplicated AS(
     SELECT * FROM staging.services_usage AS su WHERE NOT EXISTS (
-        SELECT 1 FROM data_quality.issues AS i WHERE i.batch_id = su.batch_id AND table_name = 'services_usage' AND issue_type = 'Uniqueness' AND i.record_id = su.id :: TEXT
+        SELECT 1 FROM data_quality.issues AS i WHERE i.batch_id = su.batch_id AND table_name = 'services_usage' AND issue_type = 'Uniqueness' AND i.record_id = su.id::TEXT
     )   
 ),
 x AS (
@@ -116,10 +116,13 @@ SELECT purchase_id, subscription_id, consumption_date_key, call_duration_seconds
 FROM customer_purchase_consumption_daily_events_aggregated WHERE rn = 1
 ),
 consumption_details AS (
-SELECT purchase_id, consumption_date_key, customer_key,
-COALESCE(call_duration_seconds, 0),
-COALESCE(sms_sent_count, 0),
-COALESCE(data_used_mb, 0.0)
+SELECT
+    purchase_id,
+    consumption_date_key,
+    customer_key,
+    COALESCE(call_duration_seconds, 0),
+    COALESCE(sms_sent_count, 0),
+    COALESCE(data_used_mb, 0.0)
 FROM y AS su
 JOIN staging.purchases AS p ON p.id = su.purchase_id
 JOIN staging.subscriptions AS s ON s.id = su.subscription_id
@@ -134,7 +137,7 @@ WITH service_usage_deduplicated AS(
                     SELECT 1 FROM data_quality.issues AS dqi WHERE table_name = 'services_usage'
                                              AND issue_type = 'Uniqueness'
                                              AND dqi.batch_id = su.batch_id
-                                             AND dqi.record_id = su.id :: TEXT
+                                             AND dqi.record_id = su.id::TEXT
                                              )
 ),
 service_usage_aggregated AS(
