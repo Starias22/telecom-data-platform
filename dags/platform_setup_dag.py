@@ -32,7 +32,10 @@ def setup_data_platform():
 
 with DAG(
         dag_id="platform_setup",
-        description="This DAG simply setup the data platform by creating all neccessary schemas and tables for cities reference, pipeline metadata, staging, data quality, and the datawarehouse",
+        description="""
+        Set up the data platform by creating and initializing all required database objects, including cities reference, 
+        pipeline metadata, staging, data quality, data warehouse, and analytical objects.
+        """,
         tags=[DAGS_TAG],
         default_args=DEFAULT_ARGS
 

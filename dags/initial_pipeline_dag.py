@@ -18,7 +18,10 @@ def check_initial_pipeline_execution():
               
 with DAG(
         dag_id="initial_pipeline",
-        description="This DAG runs data pipeline for inital data extraction, quality checks, and loading processes.",
+        description="""
+        Run the initial data pipeline to perform full data extraction, staging, and quality checks, and loading into the data warehouse.
+        Execute historical analytics backfills, and refresh the analytical materialized views.
+        """,
         tags=[DAGS_TAG],
         default_args=DEFAULT_ARGS
 ) as dag:       

@@ -28,7 +28,10 @@ def check():
               
 with DAG(
         dag_id="customer_analytics",
-        description="This DAG runs customers analytics monthly",
+        description="""
+        Run monthly customer analytics processing to populate the customer activity 
+        and customer retention tables, supporting customer behaviour analysis and retention monitoring.
+        """,
         tags=[DAGS_TAG],
         default_args=DEFAULT_ARGS
 ):
