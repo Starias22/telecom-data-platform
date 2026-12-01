@@ -62,14 +62,14 @@ Apache Airflow orchestrates the different stages of the data pipeline.
 
 | Technology | Purpose |
 -------------|------------
-Python | Implements ingestion scripts, manages files, consumes Kafka events in batches and executes PostgreSQL commands and files.
-PostgreSQL| Stores Raw and Staging data, data quality issues, the Data Warehouse.
-psql| Executes SQL commands for database extraction into the Raw layer as CSV, Raw-to-Staging transfers, data quality checks, transformations and warehouse loading.
-DuckDB| Reads Parquet files and extracts purchase data into the Raw layer as CSV files.
-SQL| Implements extraction, data quality checks, transformations and loading operations.
-Apache Kafka| Provides service usage events consumed periodically in batches.
-Apache Airflow| Orchestrates batch workflows, manages task dependencies, retries and failures.
-Apache Superset| ....
+Python | Implements data extraction scripts, manages files, consumes Kafka events in batches and executes operations.
+PostgreSQL| Stores staging data, data quality results, the Data Warehouse, analytics datasets and pipeline metadata.
+psql| Executes SQL scripts and database commands for data extraction, staging, quality checks, transformations and loading.
+DuckDB| Reads Parquet files and extracts purchase data intoCSV files for the Raw layer.
+SQL| DEfine data extraction, validation, transformation, loading and refresh operations.
+Apache Kafka| Provides service usage events consumed by the Python ingestion scripts.
+Apache Airflow| Orchestrates batch workflows, manages task dependencies, retries, failures and execution monitoring.
+Apache Superset| Provides interactive dashboards for business analytics and data visualisation.
 
 
 See [Architecture and Technology Decisions](./docs/03_architecture/architecture_and_tech_decisions.md ) for a detailed explanation of the architecture and technology choices.
