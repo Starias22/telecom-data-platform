@@ -2,13 +2,11 @@
 
 ## Project Overview
 
-This is a batch-oriented data engineering platform designed to simulate data infrascturcture of a fictional Beninese telecommunications operator.
+This is a batch-oriented data engineering platform simulating the data infrastructure of a fictional Beninese telecommunications operator.
 
-The platform integrates data from multiple operational systems into a staging area where it performs data quality checks, and consolidates the processed data into a centralized PostgreSQL data warehouse to support business intelligence and analitical use cases.
+It integrates heterogeneous data sources, including relational databases, CSV files, Parquet files, and Kafka events consumed in batches, into a centralized PostgreSQL data warehouse. The pipeline covers data extraction, staging, quality checks, transformation, and loading.
 
-It handles different data formats and source systems, including relational databases, CSV files, Parquet files, and Kafka event streams consumed in batches.
-
-The platform uses Python and Apache Airflow to manage and orchestrate batch workflows, PostgreSQL and SQL for data extraction from relational source systems, and processing, psql to execute database operations, and DuckDB to extract data from Parquet files.
+A dedicated analytics layer provides business-oriented datasets through views, materialized views, and analytical tables for interactive BI dashboards. The platform uses Python and Apache Airflow for workflow orchestration, PostgreSQL and SQL for data management, psql for database operations, and DuckDB for Parquet processing.
 
 ## Table of Contents
 
@@ -29,19 +27,18 @@ The platform uses Python and Apache Airflow to manage and orchestrate batch work
 
 ### Business Context
 
-This project is based on a fictional telecommunications operator in Benin. The operator generates data multiple business systems, including CRM, subscriptions, telecom offers, purchases and service usage.
+This project is based on a fictional telecommunications operator in Benin. The operator generates data across multiple business systems, including customer relationship management (CRM), subscriptions, telecom offers, purchases and service usage.
 
-Bringing these data sources together provides a foundation for monitoring business performance, understanding customer behaviour, and supporting data-driven decision-making.
+Integrating these data sources together provides a foundation for monitoring business performance, understanding customer behaviour, and supporting data-driven decision-making.
 
 ### Project Objectives
 
-The main objective is to build a centralized data platform that transform data from heteregeneous sources into reliable, structured, and actionable information.
+The main objective is to build a centralized data platform that transform heteregeneous data from multiple sources into reliable, structured, and actionable information.
 
 The platform aims to support business analysis in the following areas:
-- Telecom offer performance and adequacy
-- Revenue distribution accross customer segments
-- Regional business growth
-- Customer activity and engagement
+- Revenue and commercial performance
+- Customer base, retention, and activity
+- Service Consumption and offer benefit utilization
 
 The detailed business requirements and analytical questions are documented here: [Business Requirements](./docs/01_business_requirements/business_requirements.md)
 
@@ -154,122 +151,126 @@ The loading processes implement appropriate Slowly Changing Dimension (SCD) stra
 
 ### PostgreSQL Analytics Layer
 
-A dedicated PostgreSQL analytics layer was developed to provide simplified, business-oriented access to the data warehouse for business intelligence and reporting.
+A dedicated PostgreSQL analytics layer provides simplified, business-oriented access to the Data Warehouse for reporting and business intelligence.
 
 It consists of:
-
-- **Standard views** to organise and expose data from the data warehouse.
-- **Materialised views** to store precomputed analytical results and improve query performance.
+- **Standard views** to organise and expose Data Warehouse data.
+- **Materialized views** to store precomputed analytical results and improve query performance.
 - **Analytical tables** to store prepared datasets for specific business analyses.
 
 ![Analytical Objects](./docs/resources/analytics/analytical_objects.png)
 
 This layer centralises data access logic, reduces repetitive complex joins in BI queries, and provides structured datasets for dashboard development.
 
-Following successful data warehouse loads, the pipeline regularly refreshes the relevant analytical objects to keep reporting data up to date.
+The pipeline refreshes the relevant analytical objects following successful Data Warehouse loads, ensuring that reporting datasets remain up to date.
 
 ### Superset Dashboards
 
-Five interactive dashboards were developed using Apache Superset to address the project's main business analysis requirements.
+Three interactive dashboards were developed using Apache Superset to support the project's main business analysis requirements.
 
 ![alt text](./docs/resources/dashboards/dashboards_list.png)
 
-#### 1. Offer Performance
 
-Evaluates the commercial and financial performance of telecom offers at different levels of the offer hierarchy: individual offers, offer categories, and offer families. It helps identify the offers contributing most to revenue and customer adoption.
+#### 1. Revenue and Commercial Performance
 
-**Offer-Level Analysis**
+Provides an overview of the operator's commercial and financial performance. It analyses revenue, purchase activity, and telecom offer performance across different business dimensions.
 
-![Offer-Level Analysis](./docs/resources/dashboards/q1_offer_performance/offer_level.png)
+**Commercial Overview**
+- Executive Overview
+    - Total Revenue (FCFA)
+    - Revenue Growth
+    - Total Purchases (FCFA)
+    - Average Purchase Value (FCFA)
+- Revenue Performance & Trends
+    - Revenue Trend
+    - Regional Revenue Comparison
+- Revenue Contribution Analysis
+    - Revenue by Region
+    - Revenue by Customer Segment
+- Sales Channel Performance
+    - Revenue by Purchase Channel
+    - Purchase Volume by Purchase Channel
+- Payment Method Analysis
+    - Revenue by Payment Method
+    - Transaction Distribution by Payment Method
 
-
-**Offer Category Analysis**
-
-![Offer Category Analysis](./docs/resources/dashboards/q1_offer_performance/offer_category.png)
-
-**Offer Family Analysis**
-
-![Offer Family Analysis](./docs/resources/dashboards/q1_offer_performance/offer_family.png)
-
----
-
-#### 2. Segment Revenue
-
-Analyses revenue contribution across customer segments and compares their financial performance.
-
-**Revenue Analysis by Customer Segment**
-
-![Revenue Analysis by Customer Segment](docs/resources/dashboards/q2_customer_segment_revenue/dashboard.png)
-
----
-
-#### 3. Offer Suitability Analysis
-
-Evaluates how well telecom offers align with customer consumption patterns by analysing the utilisation of allocated benefits, including mobile data, voice calls, and SMS. Consumption rates help identify whether customers fully utilise their allocated benefits or leave a significant portion unused.
-
-**Offer-Level Analysis**
-
-![Offer-Level Analysis](./docs/resources/dashboards/q3_offer_suitability/offer_level.png)
+![Commercial Overview](./docs/resources/dashboards/d1/commercial_overview.png)
 
 
-**Offer Category Analysis**
+**Offer Performance**
+- Revenue by Offer
+- Purchase by Offer
+- Distinct Buyers by Offer
 
-![Offer Category Analysis](./docs/resources/dashboards/q3_offer_suitability/offer_category.png)
-
-
-**Offer Family Analysis**
-
-![Offer Family Analysis](./docs/resources/dashboards/q3_offer_suitability/offer_family.png)
-
----
-
-#### 4. Regional Growth
-
-Tracks changes in customer activity and commercial performance across regions and cities. It compares reporting periods to highlight regional growth patterns.
-
-**Active Customer Growth by Region**
-
-![Active Customer Growth by Region](docs/resources/dashboards/q4_regional_growth/active_customer_growth.png)
+![Offer Performance](./docs/resources/dashboards/d1/offer_performance.png)
 
 
-**Purchase Growth by Region**
+#### 2. Customer Analytics
 
-![Purchase Growth by Region](docs/resources/dashboards/q4_regional_growth/purchases.png)
+Provides insights into customer acquisition, retention, geographic distribution, and engagement.
+
+**Customer Base and Retention**
+- Customer Base Overview
+    - Total Customers in POrtfolio
+    - New Customers
+    - Returning Customers
+    - Returning Customers
+    - Churned Customers
+    - Net Customer POrtfolio Growth Rate
+- Customer Acquisition and Retention
+    - Monthly Customer Acquisition
+    - Customer Growth by Region
+    - Monthly Customer Retention Rate
+- Customer Geographic & Segment Analysis
+    - Customer Portfolio Distribution by Region
+    - Customer Portfolio Distribution by Segment
+
+![Customer Base and Retention](./docs/resources/dashboards/d2/customer_base_and_retention.png)
+
+**Monthly Customer Activity**
+- KPI Cards:
+    - Customers Analyzed
+    - Inactive Customers
+    - Declining Customers
+- Customer Activity Distribution
+
+![Monthly Customer Activity](./docs/resources/dashboards/d2/monthly_customer_activity.png)
 
 
-**Revenue Growth by Region**
+#### 3. Service Consumption Analytics
 
-![Revenue Growth by Region](docs/resources/dashboards/q4_regional_growth/revenue.png)
+Provides insights into telecom service usage and the utilisation of benefits allocated through purchased offers.
 
----
+**Service Usage Overview**
+- Overall Service Usage
+    - Total Data Consumption (GB)
+    - Total Voice Consumption (Hours)
+    - Total SMS Sent
+- Service Consumption Trends
+    - Data Consumption Trend
+    - Voice Consumption Trend
+    - SMS Consumption Trend
 
-#### 5. Customer Activity
+![Service Usage Overview](./docs/resources/dashboards/d3/service_usage_overview.png)
 
-Provides insights into customer engagement by presenting an overall activity overview, analysing the distribution of activity statuses, and providing detailed customer-level information.
 
-**Activity Overview**
+**Offer Benefit Utilization Rate**
+- Analysis by Offer Family
+- Analysis by Offer Category
+- Analysis by Offer
+![Offer Benefit Utilization Rate](./docs/resources/dashboards/d3/offer_benefit_utilization_rate.png)
 
-![Activity Overview](docs/resources/dashboards/q5_customer_activity/activity_overview.png)
-
-**Activity Distribution**
-
-![Activity Distribution](docs/resources/dashboards/q5_customer_activity/activity_distribution.png)
-
-**Activity Details**
-![Activity Details](docs/resources/dashboards/q5_customer_activity/activity_details_per_customer.png)
-
----
 
 ### Dashboard Features
 
 The dashboards provide interactive analytical capabilities, including:
 
-- **Interactive filtering:** exploring data by reporting period and relevant business dimensions, depending on the dashboard.
-- **KPI monitoring:** tracking key commercial, financial, consumption, and customer activity indicators.
+- **Interactive filtering:** exploring data by reporting period and relevant business dimensions.
+- **KPI monitoring:** tracking commercial, financial, customer, and service consumption indicators.
 - **Period comparisons:** examining changes and growth between selected reporting periods.
-- **Multi-level analysis:** exploring offer performance at offer, category, and family levels, as well as regional and customer-segment performance.
+- **Multi-dimensional analysis:** exploring performance across offers, customer segments, regions, and service types.
 
-Together, the PostgreSQL analytics layer and Superset dashboards transform integrated telecom data into actionable business insights, supporting performance monitoring and data-driven decision-making.
+Together, the PostgreSQL analytics layer and Apache Superset dashboards transform integrated telecom data into actionable business insights, supporting performance monitoring and data-driven decision-making.
 
 ## Pipeline Orchestration
 
@@ -284,7 +285,6 @@ The orchestration framework consists of three DAGs, each responsible for a speci
 **Airflow DAGs Overview**
 
 ![Airflow DAGs Overview](docs/resources/data_pipeline/dags/dags_overview.png)
-
 ### 1. Data Platform Setup DAG
 
 This DAG handles the initialisation of the database environment and the creation of the objects required by the data platform.
@@ -294,10 +294,9 @@ Its workflow consists of:
 - **Setup execution check:** verifies whether the platform initialisation needs to be performed.
 - **Platform initialisation:** creates the required PostgreSQL database objects, including schemas, tables, and other structures used by the staging layer, Data Warehouse, analytics layer, and pipeline metadata management.
 
-**Data Platform Setup DAG**
+**Platform Setup DAG**
 
-![alt text](docs/resources/data_pipeline/dags/data_platform_setup_dag.png)
-
+![alt text](docs/resources/data_pipeline/dags/platform_setup_dag.png)
 
 
 ### 2. Initial Data Pipeline DAG
@@ -321,7 +320,6 @@ The workflow coordinates the following operations:
 **Initial Data Pipeline DAG**
 
 ![Initial Data Pipeline DAG](docs/resources/data_pipeline/dags/initial_data_pipeline_dag.png)
-
 
 ### 3. Incremental Data Pipeline DAG
 
