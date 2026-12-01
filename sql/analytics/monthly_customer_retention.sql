@@ -9,7 +9,7 @@ SELECT
     (start_date + INTERVAL '1 month -1 day')::DATE AS end_date
 FROM analysis_month
 ),
-active_at_month_start AS(
+in_portfolio_at_month_start AS(
 SELECT
     customer_id
 FROM dw.dim_subscription AS s
@@ -23,7 +23,7 @@ JOIN analysis_month_boundaries AS am
 retained AS(
 SELECT
     customer_id
-FROM active_at_month_start AS active_at_start
+FROM in_portfolio_at_month_start AS in_portfolio_at_start
 WHERE EXISTS (
     SELECT 1 FROM dw.dim_subscription AS s
             JOIN analysis_month_boundaries AS am
@@ -32,11 +32,11 @@ WHERE EXISTS (
                         s.termination_date IS NULL 
                         OR s.termination_date > am.end_date
                     )
-            WHERE s.customer_id = active_at_start.customer_id
+            WHERE s.customer_id = in_portfolio_at_start.customer_id
 )
 ),
 starting_customers AS (
-SELECT COUNT(*) FROM active_at_month_start
+SELECT COUNT(*) FROM in_portfolio_at_month_start
 ),
 retained_customers AS (
 SELECT COUNT(*) FROM retained

@@ -14,7 +14,7 @@ WHERE ds.registration_date = ad.activity_date
 -- SELECT * FROM new_subscriptions;
 ,
 new_customer_events AS (
--- Un nouveau client à une date D est un client qui a enegistre sa toute premeire ligne telephonique a la date D
+-- Un nouveau client à une date D est un client qui a enegistré sa toute première ligne telephonique a la date D
 SELECT
     DISTINCT customer_id, -- DISTINCT to avoid considering the same new customer twice in case he has subscribed two more than one phone line on his reg date
     -- activity_date AS event_date,
@@ -48,7 +48,7 @@ WHERE all_terminated
 )
 -- SELECT * FROM customer_churn_events;
 ,
-is_customer_inactive_until_today AS(
+is_customer_churned_until_today AS(
 SELECT
     customer_id,
     COALESCE(
@@ -56,18 +56,18 @@ SELECT
             termination_date < activity_date
             ) ,
             FALSE -- if termination_date IS NULL for any new subscription, that means that the customr has at least one currently active subscription, the bool_and will return NULL, so let us return FALSE
-    ) AS inactive_until_today
+    ) AS churned_until_today
 FROM new_subscriptions
 GROUP BY customer_id
 ),
-customer_reactivation_events
+customer_return_events
  AS (
 SELECT
     customer_id,
-    'REACTIVATED' AS event_type
-FROM is_customer_inactive_until_today WHERE inactive_until_today
+    'RETURN' AS event_type
+FROM is_customer_churned_until_today WHERE churned_until_today
 )
--- SELECT * FROM customer_reactivation_events;
+-- SELECT * FROM customer_return_events;
 ,
 grouped_events AS (
 SELECT
@@ -83,7 +83,7 @@ UNION ALL
 SELECT
     customer_id,
     event_type
-FROM customer_reactivation_events
+FROM customer_return_events
 ),
 customer_lifecycle_events AS (
 SELECT

@@ -27,7 +27,7 @@ FROM current_period
 )
 -- SELECT * FROM comparaison_periods;
 ,
-customers_activity AS (
+customer_portfolio AS (
 SELECT    
     period_type,
     customer_department AS region,
@@ -43,16 +43,16 @@ JOIN comparaison_periods AS cp
 JOIN dw.dim_customer AS dc
     ON dc.customer_id = ds.customer_id
 ),
-active_customers AS (
+customers_in_portfolio AS (
 SELECT
     period_type,
     customer_id   
-FROM customers_activity
+FROM customer_portfolio
 ),
 analyzed_customers AS ( -- Customers that have been active in both previous and current periods
-SELECT customer_id FROM active_customers WHERE period_type = 'previous'
+SELECT customer_id FROM customers_in_portfolio WHERE period_type = 'previous'
 INTERSECT
-SELECT customer_id FROM active_customers WHERE period_type = 'current'
+SELECT customer_id FROM customers_in_portfolio WHERE period_type = 'current'
 )
 -- SELECT * FROM analyzed_customers;
 -- SELECT COUNT(*) FROM analyzed_customers;
