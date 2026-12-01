@@ -211,12 +211,12 @@ Provides insights into customer acquisition, retention, geographic distribution,
 
 **Customer Base and Retention**
 - Customer Base Overview
-    - Total Customers in POrtfolio
+    - Total Customers in Portfolio
     - New Customers
     - Returning Customers
     - Returning Customers
     - Churned Customers
-    - Net Customer POrtfolio Growth Rate
+    - Net Customer Portfolio Growth Rate
 - Customer Acquisition and Retention
     - Monthly Customer Acquisition
     - Customer Growth by Region
@@ -323,8 +323,6 @@ Several mechanisms were implemented to improve pipeline reliability, ensure trac
 - **Automatic retries:** Airflow retries failed tasks according to their configured retry policies.
 - **Idempotency:** pipeline operations are designed to prevent duplicate data when tasks are re-executed.
 - **Recovery:** workflows support restarting failed processing without unnecessarily repeating successfully completed operations.
-
-Together, the three DAGs and the Pipeline Factory approach provide a structured and reusable orchestration framework for platform initialisation, historical data ingestion, and incremental data integration. By refreshing analytical objects after successful Data Warehouse loads and incorporating monthly customer activity analysis, the orchestration framework keeps reporting datasets up to date and supports ongoing business analysis.
 
 ![Pipeline Metadata Tables Overview](docs/resources/data_pipeline/pipeline_metadata_tables_overview.png)
 
