@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from dateutil.relativedelta import relativedelta
 
 from src.utils.psql_client import PsqlClient
-from src.utils.utils import get_last_month_to_analyze
+from src.utils.utils import previous_month
 from config.config import DATA_PLATFORM_DB, USER, HOST
 from config.paths import CUSTOMER_RETENTION_SQL_FILE_PATH, ENV_FILE_PATH
 from datetime import date
@@ -36,9 +36,8 @@ def analyze_customer_retention(analysis_month):
 
 def customer_retention_backfill():
     current_month = date(year=2020, month=1, day=1)
-    last_month_to_analyze = get_last_month_to_analyze()
     
-    while current_month <= last_month_to_analyze:
+    while current_month <= previous_month():
         
         analysis_month = current_month.strftime("%Y-%m-%d")
 

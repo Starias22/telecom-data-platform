@@ -10,6 +10,8 @@ from datetime import date
 
 from src.utils.logger import get_logger
 
+from src.utils.utils import yesterday
+
 logger = get_logger(__name__)
 
 load_dotenv(ENV_FILE_PATH)
@@ -33,11 +35,8 @@ def customer_lifecycle_events(activity_date):
 
 def customer_lifecycle_events_backfill():
     current_date = date(year=2020, month=1, day=1)
-  
-    yesterday = date.today().replace(day=date.today().day -1)
-   
     
-    while current_date <= yesterday:
+    while current_date <= yesterday():
         
         
         activity_date = current_date.strftime("%Y-%m-%d")
