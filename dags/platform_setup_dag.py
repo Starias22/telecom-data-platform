@@ -4,11 +4,10 @@ from airflow import DAG
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.exceptions import AirflowSkipException
 
-from config.config import SETUP_COMPLETED, INITIALIZED, DAGS_TAG
+from config.config import SETUP_COMPLETED, INITIALIZED, DAGS_TAG, DAG_ARGS
 
 from src.utils.platform_manager import setup_platform_database, get_platform_state
 from src.utils.logger import get_logger
-from dags.utils.pipeline_factory import DEFAULT_ARGS
 
 logger = get_logger(__name__)
 
@@ -37,7 +36,8 @@ with DAG(
         pipeline metadata, staging, data quality, data warehouse, and analytical objects.
         """,
         tags=[DAGS_TAG],
-        default_args=DEFAULT_ARGS
+        default_args=DAG_ARGS,
+        max_active_runs=1
 
 ):
         

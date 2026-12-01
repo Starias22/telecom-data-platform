@@ -4,9 +4,9 @@ from airflow.providers.standard.operators.python import PythonOperator
 
 from airflow.exceptions import AirflowSkipException
 
-from dags.utils.pipeline_factory import build_pipeline, DEFAULT_ARGS
+from dags.utils.pipeline_factory import build_pipeline
 from src.utils.platform_manager import get_platform_state
-from config.config import INITIALIZED, DAGS_TAG
+from config.config import INITIALIZED, DAGS_TAG, DAG_ARGS
 
 def check_initial_pipeline_execution():
     platform_state = get_platform_state()
@@ -23,7 +23,7 @@ with DAG(
         Execute historical analytics backfills, and refresh the analytical materialized views.
         """,
         tags=[DAGS_TAG],
-        default_args=DEFAULT_ARGS
+        max_active_runs=1
 ) as dag:       
         
         check_initial_pipeline_execution_task = PythonOperator(

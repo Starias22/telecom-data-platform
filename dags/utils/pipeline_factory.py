@@ -26,11 +26,6 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-DEFAULT_ARGS = {
-        "retries":2,
-        "retry_delay":timedelta(seconds=10) # !!! To be changed later
-}
-
 SOURCE_NAMES = SOURCE_NAMES[:-1]
 
 def mark_batch_failed(context):

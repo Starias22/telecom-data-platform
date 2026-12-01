@@ -2,10 +2,10 @@ from airflow import DAG
 from airflow.providers.standard.operators.python import PythonOperator
 
 
-from config.config import DAGS_TAG
+from config.config import DAGS_TAG, PERIODIC_DAGS_START_DATE
 from src.analytics.populate_tables.monthly_customer_activity import  analyze_customer_activity
 from src.analytics.populate_tables.monthly_customer_retention import analyze_customer_retention
-from dags.utils.pipeline_factory import DEFAULT_ARGS
+from config.config import DAG_ARGS
 
 
 def run_customer_activity_analysis(**context):
@@ -33,7 +33,13 @@ with DAG(
         and customer retention tables, supporting customer behaviour analysis and retention monitoring.
         """,
         tags=[DAGS_TAG],
-        default_args=DEFAULT_ARGS
+        default_args=DAG_ARGS,
+        catchup=False,
+        max_active_runs=1,
+        schedule="0 3 1 * *", # The first day of every month at 03:00 AM
+        start_date=PERIODIC_DAGS_START_DATE
+
+
 ):
         
         customer_activity_task = PythonOperator(
