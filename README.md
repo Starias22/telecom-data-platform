@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a batch-oriented data engineering platform simulating the data infrastructure of a fictional Beninese telecommunications operator.
+This is a batch-oriented data engineering platform designed to simulate the data infrastructure of a telecommunications operator in Benin.
 
 It integrates heterogeneous data sources, including relational databases, CSV files, Parquet files, and Kafka events consumed in batches, into a centralized PostgreSQL data warehouse. The pipeline covers data extraction, staging, quality checks, transformation, and loading.
 
@@ -27,7 +27,7 @@ A dedicated analytics layer provides business-oriented datasets through views, m
 
 ### Business Context
 
-This project is based on a fictional telecommunications operator in Benin. The operator generates data across multiple business systems, including customer relationship management (CRM), subscriptions, telecom offers, purchases and service usage.
+This project simulates the data environment of a telecommunications operator in Benin, where data is generated across multiple business systems, including customer relationship management (CRM), subscriptions, telecom offers, purchases and service usage.
 
 Integrating these data sources together provides a foundation for monitoring business performance, understanding customer behaviour, and supporting data-driven decision-making.
 
@@ -63,7 +63,7 @@ Python | Implements data extraction scripts, manages files, consumes Kafka event
 PostgreSQL| Stores staging data, data quality results, the Data Warehouse, analytics datasets and pipeline metadata.
 psql| Executes SQL scripts and database commands for data extraction, staging, quality checks, transformations and loading.
 DuckDB| Reads Parquet files and extracts purchase data intoCSV files for the Raw layer.
-SQL| DEfine data extraction, validation, transformation, loading and refresh operations.
+SQL| Define data extraction, validation, transformation, loading and refresh operations.
 Apache Kafka| Provides service usage events consumed by the Python ingestion scripts.
 Apache Airflow| Orchestrates batch workflows, manages task dependencies, retries, failures and execution monitoring.
 Apache Superset| Provides interactive dashboards for business analytics and data visualisation.
